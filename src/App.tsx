@@ -3,7 +3,7 @@ import { Canvas } from './components/Canvas';
 import { Sidebar } from './components/Sidebar';
 import { stairCrossSectionTemplate } from './core/templates/stairCrossSection';
 import { createLazyBoundsCache } from './core/dsl/lazyBoundsCache';
-import { evaluateDerived } from './core/dsl/resolveProps';
+import { evaluateDerived, type EvalContext } from './core/dsl/resolveProps';
 import type { DesignDocument, LayoutElement } from './core/dsl/types';
 import { FileDown, RefreshCw, Layers, Sun, Moon } from 'lucide-react';
 
@@ -112,10 +112,12 @@ export default function App() {
 
   // Compute lazy bounds cache and derived layout context
   const { evalContext, cache } = useMemo(() => {
+    const ctxRef: { current: EvalContext } = { current: seedCtx };
+
     // Evaluate geometry boundaries lazily first
     const cacheInstance = createLazyBoundsCache(
       design.view.elements,
-      seedCtx,
+      ctxRef,
       design.fixed,
       design.config
     );
@@ -128,6 +130,8 @@ export default function App() {
       design.config,
       cacheInstance
     );
+
+    ctxRef.current = evaluated;
 
     return { evalContext: evaluated, cache: cacheInstance };
   }, [design.view, seedCtx, design.fixed, design.config]);

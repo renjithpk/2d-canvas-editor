@@ -11,7 +11,7 @@ interface Registered {
 
 export function createLazyBoundsCache(
   elements: LayoutElement[],
-  ctx: EvalContext,
+  ctx: EvalContext | { current: EvalContext },
   fixed: FixedConstants,
   config: Config,
 ): BoundsCache {
@@ -19,6 +19,13 @@ export function createLazyBoundsCache(
   const flightGeos = new Map<string, StairFlightGeometry>();
   const computing = new Set<string>();
   const registry = new Map<string, Registered>();
+
+  const getCtx = (): EvalContext => {
+    if (ctx && typeof ctx === 'object' && 'current' in ctx) {
+      return (ctx as { current: EvalContext }).current;
+    }
+    return ctx as EvalContext;
+  };
 
   function register(els: LayoutElement[], parentId: string | null) {
     for (const el of els) {
@@ -29,7 +36,7 @@ export function createLazyBoundsCache(
   register(elements, null);
 
   function r(expr: Expr): number {
-    return resolveExpr(expr, ctx, fixed, config, proxyCache);
+    return resolveExpr(expr, getCtx(), fixed, config, proxyCache);
   }
 
   function getGroupOffset(parentId: string | null): { x: number; y: number } {
@@ -93,7 +100,7 @@ export function createLazyBoundsCache(
           const cx = r(el.cx) + off.x;
           const carLength = r(el.carLength);
           const carHeight = r(el.carHeight);
-          const flipped = Boolean(resolveValue(el.flipped, ctx, fixed, config, proxyCache));
+          const flipped = Boolean(resolveValue(el.flipped, getCtx(), fixed, config, proxyCache));
           const plinthH = r(el.plinthH);
           bounds = {
             leftEdge:  flipped ? cx - carLength : cx,

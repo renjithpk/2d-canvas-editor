@@ -19,9 +19,48 @@ interface CanvasProps {
   onDeleteElement: (id: string) => void;
 }
 
+const RULER_WIDTH = 48;
+const RULER_HEIGHT = 20;
+
+function getTickInterval(zoom: number) {
+  const targetMajorPx = 80;
+  const minIntervalInches = targetMajorPx / zoom;
+
+  const allowedIntervals = [
+    { major: 1, minor: 0.25 },
+    { major: 3, minor: 1 },
+    { major: 6, minor: 1 },
+    { major: 12, minor: 3 },
+    { major: 24, minor: 6 },
+    { major: 60, minor: 12 },
+    { major: 120, minor: 24 },
+    { major: 240, minor: 60 },
+    { major: 600, minor: 120 },
+    { major: 1200, minor: 240 }
+  ];
+
+  for (const interval of allowedIntervals) {
+    if (interval.major >= minIntervalInches) {
+      return interval;
+    }
+  }
+  return allowedIntervals[allowedIntervals.length - 1];
+}
+
+function formatRulerTick(inches: number): string {
+  const isNegative = inches < 0;
+  const absInches = Math.abs(inches);
+  const feet = Math.floor(absInches / 12);
+  const remainingInches = Math.round((absInches % 12) * 10) / 10;
+  const sign = isNegative ? '-' : '';
+  const inchStr = remainingInches.toString();
+  return `${sign}${feet}'-${inchStr}"`;
+}
+
 export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelectedId, onAddElement, onDeleteElement }: CanvasProps) {
   const [zoom, setZoom] = useState(1.8);
   const [pan, setPan] = useState({ x: 300, y: 450 });
+  const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -54,6 +93,23 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeTool, selectedId, onDeleteElement, setSelectedId]);
 
+  useEffect(() => {
+    if (!svgRef.current) return;
+    const updateSize = () => {
+      const rect = svgRef.current?.getBoundingClientRect();
+      if (rect) {
+        setDimensions({ width: rect.width, height: rect.height });
+      }
+    };
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    const timer = setTimeout(updateSize, 100);
+    return () => {
+      window.removeEventListener('resize', updateSize);
+      clearTimeout(timer);
+    };
+  }, []);
+
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const tx = (x: number) => pan.x + x * zoom;
@@ -64,17 +120,22 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
     const nextZoom = 1.8;
     setZoom(nextZoom);
     const rect = svgRef.current?.getBoundingClientRect();
-    const width = rect?.width || 800;
-    const height = rect?.height || 600;
+    const width = rect?.width || dimensions.width;
+    const height = rect?.height || dimensions.height;
+    const centerX = RULER_WIDTH + (width - RULER_WIDTH) / 2;
+    const centerY = RULER_HEIGHT + (height - RULER_HEIGHT) / 2;
     if (design.view.viewOrigin) {
       const originX = design.view.viewOrigin.x;
       const originY = design.view.viewOrigin.y;
       setPan({
-        x: width / 2 - originX * nextZoom,
-        y: height / 2 + originY * nextZoom
+        x: centerX - originX * nextZoom,
+        y: centerY + originY * nextZoom
       });
     } else {
-      setPan({ x: width * 0.35, y: height * 0.75 });
+      setPan({
+        x: RULER_WIDTH + (width - RULER_WIDTH) * 0.35,
+        y: RULER_HEIGHT + (height - RULER_HEIGHT) * 0.75
+      });
     }
   };
 
@@ -90,6 +151,11 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
     if (!rect) return;
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
+
+    if (mouseX < RULER_WIDTH || mouseY < RULER_HEIGHT) {
+      return;
+    }
+
     const docX = (mouseX - pan.x) / zoom;
     const docY = (pan.y - mouseY) / zoom;
 
@@ -126,7 +192,13 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
       const snap = 6;
       const snapX = Math.round(docX / snap) * snap;
       const snapY = Math.round(docY / snap) * snap;
-      setCursorCoords({ x: snapX, y: snapY });
+
+      const insideCanvas = mouseX >= RULER_WIDTH && mouseY >= RULER_HEIGHT;
+      if (insideCanvas) {
+        setCursorCoords({ x: snapX, y: snapY });
+      } else {
+        setCursorCoords(null);
+      }
 
       if (activeTool === 'pan') {
         if (isDragging) {
@@ -255,15 +327,15 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
   };
 
   const renderGrid = () => {
-    const width = 2000;
-    const height = 1500;
+    const width = dimensions.width;
+    const height = dimensions.height;
     const minorSpacing = 12; // 1 foot
     const majorSpacing = 60; // 5 feet
 
-    const minX = Math.floor((0 - pan.x) / zoom / minorSpacing) * minorSpacing;
+    const minX = Math.floor((RULER_WIDTH - pan.x) / zoom / minorSpacing) * minorSpacing;
     const maxX = Math.ceil((width - pan.x) / zoom / minorSpacing) * minorSpacing;
     const minY = Math.floor((pan.y - height) / zoom / minorSpacing) * minorSpacing;
-    const maxY = Math.ceil((pan.y - 0) / zoom / minorSpacing) * minorSpacing;
+    const maxY = Math.ceil((pan.y - RULER_HEIGHT) / zoom / minorSpacing) * minorSpacing;
 
     const lines = [];
 
@@ -274,7 +346,7 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
       const strokeWidth = isMajor ? 1.0 : 0.6;
       const xPos = tx(x);
       lines.push(
-        <line key={`v-${x}`} x1={xPos} y1={0} x2={xPos} y2={height} stroke={stroke} strokeWidth={strokeWidth} />
+        <line key={`v-${x}`} x1={xPos} y1={RULER_HEIGHT} x2={xPos} y2={height} stroke={stroke} strokeWidth={strokeWidth} />
       );
     }
 
@@ -285,7 +357,7 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
       const strokeWidth = isMajor ? 1.0 : 0.6;
       const yPos = ty(y);
       lines.push(
-        <line key={`h-${y}`} x1={0} y1={yPos} x2={width} y2={yPos} stroke={stroke} strokeWidth={strokeWidth} />
+        <line key={`h-${y}`} x1={RULER_WIDTH} y1={yPos} x2={width} y2={yPos} stroke={stroke} strokeWidth={strokeWidth} />
       );
     }
 
@@ -294,7 +366,7 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
 
 
 
-  const handleWheel = (e: React.WheelEvent) => {
+  const handleWheel = (e: WheelEvent | React.WheelEvent) => {
     e.preventDefault();
 
     if (e.ctrlKey || e.metaKey) {
@@ -323,6 +395,23 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
       }));
     }
   };
+
+  const handleWheelRef = useRef(handleWheel);
+  handleWheelRef.current = handleWheel;
+
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+
+    const onWheelNative = (e: WheelEvent) => {
+      handleWheelRef.current(e);
+    };
+
+    svgEl.addEventListener('wheel', onWheelNative, { passive: false });
+    return () => {
+      svgEl.removeEventListener('wheel', onWheelNative);
+    };
+  }, []);
 
   // Generic expression evaluator helpers
   const r = (expr: any) => resolveExpr(expr, ctx, fixed, config, cache);
@@ -786,12 +875,284 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
     }
   };
 
+  const renderTopRuler = () => {
+    const ticks: React.ReactNode[] = [];
+    const interval = getTickInterval(zoom);
+    const major = interval.major;
+    const minor = interval.minor;
+
+    const minDocX = (RULER_WIDTH - pan.x) / zoom;
+    const maxDocX = (dimensions.width - pan.x) / zoom;
+
+    const firstMinorDocX = Math.ceil(minDocX / minor) * minor;
+
+    for (let x = firstMinorDocX; x <= maxDocX; x += minor) {
+      const screenX = tx(x);
+      if (screenX < RULER_WIDTH || screenX > dimensions.width) continue;
+
+      const isMajor = Math.round(x / minor) % Math.round(major / minor) === 0;
+
+      if (isMajor) {
+        ticks.push(
+          <g key={`top-t-${x}`}>
+            <line
+              x1={screenX}
+              y1={RULER_HEIGHT}
+              x2={screenX}
+              y2={0}
+              stroke="var(--color-border)"
+              strokeWidth={1}
+            />
+            <text
+              x={screenX}
+              y={RULER_HEIGHT - 8}
+              textAnchor="middle"
+              fontSize={10}
+              fill="var(--text-secondary)"
+              fontFamily="var(--font-mono)"
+            >
+              {formatRulerTick(x)}
+            </text>
+          </g>
+        );
+      } else {
+        ticks.push(
+          <line
+            key={`top-t-${x}`}
+            x1={screenX}
+            y1={RULER_HEIGHT}
+            x2={screenX}
+            y2={RULER_HEIGHT - 6}
+            stroke="var(--text-tertiary)"
+            strokeWidth={0.6}
+          />
+        );
+      }
+    }
+
+    return (
+      <g>
+        <rect
+          x={RULER_WIDTH}
+          y={0}
+          width={dimensions.width - RULER_WIDTH}
+          height={RULER_HEIGHT}
+          fill="var(--bg-secondary)"
+        />
+        <line
+          x1={RULER_WIDTH}
+          y1={RULER_HEIGHT}
+          x2={dimensions.width}
+          y2={RULER_HEIGHT}
+          stroke="var(--color-border)"
+          strokeWidth={1}
+        />
+        {ticks}
+      </g>
+    );
+  };
+
+  const renderLeftRuler = () => {
+    const ticks: React.ReactNode[] = [];
+    const interval = getTickInterval(zoom);
+    const major = interval.major;
+    const minor = interval.minor;
+
+    const minDocY = (pan.y - dimensions.height) / zoom;
+    const maxDocY = (pan.y - RULER_HEIGHT) / zoom;
+
+    const firstMinorDocY = Math.ceil(minDocY / minor) * minor;
+
+    for (let y = firstMinorDocY; y <= maxDocY; y += minor) {
+      const screenY = ty(y);
+      if (screenY < RULER_HEIGHT || screenY > dimensions.height) continue;
+
+      const isMajor = Math.round(y / minor) % Math.round(major / minor) === 0;
+
+      if (isMajor) {
+        ticks.push(
+          <g key={`left-t-${y}`}>
+            <line
+              x1={RULER_WIDTH}
+              y1={screenY}
+              x2={0}
+              y2={screenY}
+              stroke="var(--color-border)"
+              strokeWidth={1}
+            />
+            <text
+              x={RULER_WIDTH - 6}
+              y={screenY}
+              textAnchor="end"
+              dominantBaseline="middle"
+              fontSize={10}
+              fill="var(--text-secondary)"
+              fontFamily="var(--font-mono)"
+            >
+              {formatRulerTick(y)}
+            </text>
+          </g>
+        );
+      } else {
+        ticks.push(
+          <line
+            key={`left-t-${y}`}
+            x1={RULER_WIDTH}
+            y1={screenY}
+            x2={RULER_WIDTH - 6}
+            y2={screenY}
+            stroke="var(--text-tertiary)"
+            strokeWidth={0.6}
+          />
+        );
+      }
+    }
+
+    return (
+      <g>
+        <rect
+          x={0}
+          y={RULER_HEIGHT}
+          width={RULER_WIDTH}
+          height={dimensions.height - RULER_HEIGHT}
+          fill="var(--bg-secondary)"
+        />
+        <line
+          x1={RULER_WIDTH}
+          y1={RULER_HEIGHT}
+          x2={RULER_WIDTH}
+          y2={dimensions.height}
+          stroke="var(--color-border)"
+          strokeWidth={1}
+        />
+        {ticks}
+      </g>
+    );
+  };
+
+  const renderRulerCornerAndIndicators = () => {
+    return (
+      <g>
+        <rect
+          x={0}
+          y={0}
+          width={RULER_WIDTH}
+          height={RULER_HEIGHT}
+          fill="var(--bg-tertiary)"
+        />
+        <line
+          x1={RULER_WIDTH}
+          y1={0}
+          x2={RULER_WIDTH}
+          y2={RULER_HEIGHT}
+          stroke="var(--color-border)"
+          strokeWidth={1}
+        />
+        <line
+          x1={0}
+          y1={RULER_HEIGHT}
+          x2={RULER_WIDTH}
+          y2={RULER_HEIGHT}
+          stroke="var(--color-border)"
+          strokeWidth={1}
+        />
+        <text
+          x={RULER_WIDTH / 2}
+          y={RULER_HEIGHT / 2 + 1}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize={10}
+          fontWeight="600"
+          fill="var(--text-tertiary)"
+          fontFamily="var(--font-mono)"
+        >
+          ft-in
+        </text>
+
+        {cursorCoords && (
+          <>
+            {tx(cursorCoords.x) >= RULER_WIDTH && tx(cursorCoords.x) <= dimensions.width && (
+              <line
+                x1={tx(cursorCoords.x)}
+                y1={0}
+                x2={tx(cursorCoords.x)}
+                y2={RULER_HEIGHT}
+                stroke="var(--color-brand)"
+                strokeWidth={1.2}
+                strokeDasharray="2, 2"
+              />
+            )}
+            {ty(cursorCoords.y) >= RULER_HEIGHT && ty(cursorCoords.y) <= dimensions.height && (
+              <line
+                x1={0}
+                y1={ty(cursorCoords.y)}
+                x2={RULER_WIDTH}
+                y2={ty(cursorCoords.y)}
+                stroke="var(--color-brand)"
+                strokeWidth={1.2}
+                strokeDasharray="2, 2"
+              />
+            )}
+          </>
+        )}
+      </g>
+    );
+  };
+
   return (
     <div className="canvas-container">
       <div className="canvas-header">
-        <div className="canvas-title">
-          <h1>2D Visual Layout Canvas</h1>
-          <p>Click components to inspect. Drag background or scroll to pan. Pinch or Cmd+scroll to zoom.</p>
+        <div className="editor-tools">
+          <button 
+            className={`btn btn-icon ${activeTool === 'pan' ? 'active' : ''}`} 
+            onClick={() => {
+              setActiveTool('pan');
+              setSelectedId(null);
+            }}
+            title="Select & Pan (Escape)"
+          >
+            <MousePointer size={16} />
+          </button>
+          <button 
+            className={`btn btn-icon ${activeTool === 'wall' ? 'active' : ''}`} 
+            onClick={() => {
+              setActiveTool('wall');
+              setSelectedId(null);
+            }}
+            title="Draw Wall"
+          >
+            <Columns size={16} />
+          </button>
+          <button 
+            className={`btn btn-icon ${activeTool === 'slab' ? 'active' : ''}`} 
+            onClick={() => {
+              setActiveTool('slab');
+              setSelectedId(null);
+            }}
+            title="Draw Slab"
+          >
+            <Square size={16} />
+          </button>
+          <button 
+            className={`btn btn-icon ${activeTool === 'stair' ? 'active' : ''}`} 
+            onClick={() => {
+              setActiveTool('stair');
+              setSelectedId(null);
+            }}
+            title="Draw Stair Flight"
+          >
+            <ChevronsUp size={16} />
+          </button>
+          <button 
+            className={`btn btn-icon ${activeTool === 'car' ? 'active' : ''}`} 
+            onClick={() => {
+              setActiveTool('car');
+              setSelectedId(null);
+            }}
+            title="Place Car Bumper"
+          >
+            <CarIcon size={16} />
+          </button>
         </div>
         <div className="toolbar">
           <button className="btn btn-icon" onClick={() => setZoom(z => Math.min(8, z * 1.2))} title="Zoom In">
@@ -813,7 +1174,6 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
-        onWheel={handleWheel}
       >
         <defs>
           {/* Diagonal hatch pattern for walls */}
@@ -824,59 +1184,75 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
           <pattern id="hatch-slab" width="6" height="6" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
             <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-hatch-slab)" strokeWidth="0.8" />
           </pattern>
+          {/* Viewport clip path */}
+          <clipPath id="canvas-clip">
+            <rect 
+              x={RULER_WIDTH} 
+              y={RULER_HEIGHT} 
+              width={Math.max(0, dimensions.width - RULER_WIDTH)} 
+              height={Math.max(0, dimensions.height - RULER_HEIGHT)} 
+            />
+          </clipPath>
         </defs>
 
-        {/* Render architectural background grid */}
-        <g>
-          {renderGrid()}
-        </g>
-
-        {/* Dynamic elements collection */}
-        {design.view.elements.map(el => renderElement(el))}
-
-        {/* Active element drawing preview overlay */}
-        {drawStart && drawCurrent && (
+        {/* Render architectural background grid, elements, and previews clipped to viewport */}
+        <g clipPath="url(#canvas-clip)">
           <g>
-            {activeTool === 'wall' || activeTool === 'slab' ? (
-              <rect
-                x={tx(Math.min(drawStart.x, drawCurrent.x))}
-                y={ty(Math.max(drawStart.y, drawCurrent.y))}
-                width={Math.abs(drawCurrent.x - drawStart.x) * zoom}
-                height={Math.abs(drawCurrent.y - drawStart.y) * zoom}
-                fill="rgba(14, 165, 233, 0.15)"
-                stroke="var(--color-brand)"
-                strokeWidth={1.5}
-                strokeDasharray="4, 4"
-              />
-            ) : activeTool === 'stair' ? (
-              <rect
-                x={tx(Math.min(drawStart.x, drawCurrent.x))}
-                y={ty(Math.max(drawStart.y, drawCurrent.y))}
-                width={Math.abs(drawCurrent.x - drawStart.x) * zoom}
-                height={Math.abs(drawCurrent.y - drawStart.y) * zoom}
-                fill="rgba(16, 185, 129, 0.1)"
-                stroke="var(--color-success)"
-                strokeWidth={1.5}
-                strokeDasharray="4, 4"
-              />
-            ) : activeTool === 'car' ? (
-              <g>
+            {renderGrid()}
+          </g>
+
+          {/* Dynamic elements collection */}
+          {design.view.elements.map(el => renderElement(el))}
+
+          {/* Active element drawing preview overlay */}
+          {drawStart && drawCurrent && (
+            <g>
+              {activeTool === 'wall' || activeTool === 'slab' ? (
                 <rect
-                  x={tx(drawStart.x - 90)}
-                  y={ty(drawStart.y + 60)}
-                  width={180 * zoom}
-                  height={60 * zoom}
-                  fill="none"
+                  x={tx(Math.min(drawStart.x, drawCurrent.x))}
+                  y={ty(Math.max(drawStart.y, drawCurrent.y))}
+                  width={Math.abs(drawCurrent.x - drawStart.x) * zoom}
+                  height={Math.abs(drawCurrent.y - drawStart.y) * zoom}
+                  fill="rgba(14, 165, 233, 0.15)"
                   stroke="var(--color-brand)"
-                  strokeWidth={1.2}
+                  strokeWidth={1.5}
                   strokeDasharray="4, 4"
                 />
-                <circle cx={tx(drawStart.x - 45)} cy={ty(drawStart.y)} r={5 * zoom} fill="none" stroke="var(--color-brand)" strokeWidth={1} />
-                <circle cx={tx(drawStart.x + 45)} cy={ty(drawStart.y)} r={5 * zoom} fill="none" stroke="var(--color-brand)" strokeWidth={1} />
-              </g>
-            ) : null}
-          </g>
-        )}
+              ) : activeTool === 'stair' ? (
+                <rect
+                  x={tx(Math.min(drawStart.x, drawCurrent.x))}
+                  y={ty(Math.max(drawStart.y, drawCurrent.y))}
+                  width={Math.abs(drawCurrent.x - drawStart.x) * zoom}
+                  height={Math.abs(drawCurrent.y - drawStart.y) * zoom}
+                  fill="rgba(16, 185, 129, 0.1)"
+                  stroke="var(--color-success)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4, 4"
+                />
+              ) : activeTool === 'car' ? (
+                <g>
+                  <rect
+                    x={tx(drawStart.x - 90)}
+                    y={ty(drawStart.y + 60)}
+                    width={180 * zoom}
+                    height={60 * zoom}
+                    fill="none"
+                    stroke="var(--color-brand)"
+                    strokeWidth={1.2}
+                    strokeDasharray="4, 4"
+                  />
+                  <circle cx={tx(drawStart.x - 45)} cy={ty(drawStart.y)} r={5 * zoom} fill="none" stroke="var(--color-brand)" strokeWidth={1} />
+                  <circle cx={tx(drawStart.x + 45)} cy={ty(drawStart.y)} r={5 * zoom} fill="none" stroke="var(--color-brand)" strokeWidth={1} />
+                </g>
+              ) : null}
+            </g>
+          )}
+        </g>
+
+        {/* Axis scale rulers rendered on top of canvas viewport */}
+        {renderTopRuler()}
+        {renderLeftRuler()}
+        {renderRulerCornerAndIndicators()}
       </svg>
 
       {/* Selected Element Information Popup */}
@@ -912,60 +1288,6 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
           </div>
         </div>
       )}
-
-      {/* Floating CAD Tool Palette Overlay */}
-      <div className="tool-palette">
-        <button 
-          className={`tool-palette-btn ${activeTool === 'pan' ? 'active' : ''}`} 
-          onClick={() => {
-            setActiveTool('pan');
-            setSelectedId(null);
-          }}
-          title="Select & Pan (Escape)"
-        >
-          <MousePointer size={14} />
-        </button>
-        <button 
-          className={`tool-palette-btn ${activeTool === 'wall' ? 'active' : ''}`} 
-          onClick={() => {
-            setActiveTool('wall');
-            setSelectedId(null);
-          }}
-          title="Draw Wall"
-        >
-          <Columns size={14} />
-        </button>
-        <button 
-          className={`tool-palette-btn ${activeTool === 'slab' ? 'active' : ''}`} 
-          onClick={() => {
-            setActiveTool('slab');
-            setSelectedId(null);
-          }}
-          title="Draw Slab"
-        >
-          <Square size={14} />
-        </button>
-        <button 
-          className={`tool-palette-btn ${activeTool === 'stair' ? 'active' : ''}`} 
-          onClick={() => {
-            setActiveTool('stair');
-            setSelectedId(null);
-          }}
-          title="Draw Stair Flight"
-        >
-          <ChevronsUp size={14} />
-        </button>
-        <button 
-          className={`tool-palette-btn ${activeTool === 'car' ? 'active' : ''}`} 
-          onClick={() => {
-            setActiveTool('car');
-            setSelectedId(null);
-          }}
-          title="Place Car Bumper"
-        >
-          <CarIcon size={14} />
-        </button>
-      </div>
 
       {/* Coordinate HUD Status Bar */}
       <div className="hud-status-bar">

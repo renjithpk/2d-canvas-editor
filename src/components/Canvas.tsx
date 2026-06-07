@@ -296,22 +296,31 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    const zoomFactor = 1.1;
-    const nextZoom = e.deltaY < 0 ? zoom * zoomFactor : zoom / zoomFactor;
-    const clampedZoom = Math.max(0.2, Math.min(8, nextZoom));
-    
-    // Zoom centered under cursor
-    const rect = svgRef.current?.getBoundingClientRect();
-    if (rect) {
-      const mouseX = e.clientX - rect.left;
-      const mouseY = e.clientY - rect.top;
-      const dX = mouseX - pan.x;
-      const dY = mouseY - pan.y;
-      setPan({
-        x: mouseX - dX * (clampedZoom / zoom),
-        y: mouseY - dY * (clampedZoom / zoom)
-      });
-      setZoom(clampedZoom);
+
+    if (e.ctrlKey || e.metaKey) {
+      // Zoom centered under cursor
+      const zoomFactor = Math.max(0.85, Math.min(1.15, Math.exp(-e.deltaY * 0.01)));
+      const nextZoom = zoom * zoomFactor;
+      const clampedZoom = Math.max(0.2, Math.min(8, nextZoom));
+      
+      const rect = svgRef.current?.getBoundingClientRect();
+      if (rect) {
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        const dX = mouseX - pan.x;
+        const dY = mouseY - pan.y;
+        setPan({
+          x: mouseX - dX * (clampedZoom / zoom),
+          y: mouseY - dY * (clampedZoom / zoom)
+        });
+        setZoom(clampedZoom);
+      }
+    } else {
+      // Pan/scroll based on two-finger drag or mouse wheel scroll
+      setPan(prev => ({
+        x: prev.x - e.deltaX,
+        y: prev.y - e.deltaY
+      }));
     }
   };
 
@@ -782,7 +791,7 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
       <div className="canvas-header">
         <div className="canvas-title">
           <h1>2D Visual Layout Canvas</h1>
-          <p>Click components to inspect. Drag background to pan. Scroll to zoom.</p>
+          <p>Click components to inspect. Drag background or scroll to pan. Pinch or Cmd+scroll to zoom.</p>
         </div>
         <div className="toolbar">
           <button className="btn btn-icon" onClick={() => setZoom(z => Math.min(8, z * 1.2))} title="Zoom In">

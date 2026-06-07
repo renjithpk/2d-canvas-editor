@@ -551,4 +551,283 @@ body {
   color: #ffffff;
 }
 
+/* Calculated Geometry Grid */
+.calculated-geometry-container {
+  margin-bottom: 16px;
+}
+
+.geometry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background-color: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+}
+
+.geometry-cell {
+  background-color: var(--bg-tertiary);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  transition: background-color 0.2s ease;
+}
+
+.geometry-cell:hover {
+  background-color: var(--bg-accent);
+}
+
+.geometry-cell-label {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  margin-bottom: 2px;
+}
+
+.geometry-cell-value {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-brand);
+}
+
+/* --- Collapsible Accordion Groups --- */
+.accordion-group {
+  margin-bottom: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  background-color: var(--bg-secondary);
+  overflow: hidden;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.accordion-group.open {
+  border-color: var(--color-brand);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.accordion-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  background-color: var(--bg-tertiary);
+  border: none;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.accordion-header:hover {
+  background-color: var(--bg-accent);
+}
+
+.accordion-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accordion-title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.accordion-badge {
+  background-color: var(--bg-accent);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 2px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+}
+
+.accordion-group.open .accordion-badge {
+  background-color: var(--color-brand-light);
+  color: var(--color-brand);
+  border-color: rgba(14, 165, 233, 0.3);
+}
+
+.accordion-chevron {
+  color: var(--text-tertiary);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.accordion-group.open .accordion-chevron {
+  transform: rotate(180deg);
+  color: var(--color-brand);
+}
+
+.accordion-content {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.25s cubic-bezier(0, 0, 0.2, 1), padding 0.25s ease;
+  padding: 0 12px;
+  background-color: var(--bg-secondary);
+}
+
+.accordion-group.open .accordion-content {
+  max-height: 1000px; /* Large enough container value */
+  padding: 12px;
+  overflow-y: visible;
+}
+
+/* --- Compact Row Controls --- */
+.compact-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.light-theme .compact-row {
+  border-bottom-color: rgba(0, 0, 0, 0.02);
+}
+
+.compact-row:last-child {
+  border-bottom: none;
+}
+
+.compact-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compact-control-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compact-number-container {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  padding-right: 8px;
+  width: 90px;
+  transition: border-color 0.15s ease;
+}
+
+.compact-number-container:focus-within {
+  border-color: var(--color-brand);
+}
+
+.compact-input-number {
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+  outline: none;
+}
+
+/* Hide spin arrows if preferred but normal is fine. We preserve browser controls */
+.compact-unit-label {
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  user-select: none;
+}
+
+/* --- Stair Pair Grid System --- */
+.stair-pair-card {
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.stair-pair-card:last-child {
+  margin-bottom: 0;
+}
+
+.stair-pair-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-brand);
+  margin-bottom: 6px;
+  letter-spacing: 0.02em;
+}
+
+.stair-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.stair-pair-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stair-pair-cell-label {
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  text-transform: capitalize;
+  text-align: center;
+}
+
+.stair-pair-input-container {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  padding-right: 4px;
+}
+
+.stair-pair-input {
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  padding: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-align: center;
+  outline: none;
+}
+
+.stair-pair-input-container:focus-within {
+  border-color: var(--color-brand);
+}
+
+.stair-pair-unit {
+  font-size: 9px;
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+
+
+
 

@@ -182,4 +182,27 @@ export interface DesignDocument {
   config: Config;
   fixed: FixedConstants;
   view: View;
+  configSchema?: ConfigSchemaGroup[];
+}
+
+export type ConfigControlType = 'slider' | 'number' | 'boolean' | 'select' | 'car' | 'stair-pair';
+
+export interface ConfigSchemaItem {
+  type: ConfigControlType;
+  key?: string;
+  carKey?: string;
+  flight?: number;
+  name: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  options?: { label: string; value: any }[];
+  default?: any;
+}
+
+export interface ConfigSchemaGroup {
+  groupName: string;
+  collapsed?: boolean;
+  items: ConfigSchemaItem[];
 }

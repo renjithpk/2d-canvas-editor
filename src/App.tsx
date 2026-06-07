@@ -18,7 +18,12 @@ function loadInitialDesign(): DesignDocument {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (parsed.id && parsed.view) return parsed;
+      if (parsed.id && parsed.view) {
+        if (!parsed.configSchema && stairCrossSectionTemplate.configSchema) {
+          parsed.configSchema = stairCrossSectionTemplate.configSchema;
+        }
+        return parsed;
+      }
     }
   } catch {
     // Ignore error
@@ -228,6 +233,8 @@ export default function App() {
         selectedId={selectedId}
         setSelectedId={setSelectedId}
         onDeleteElement={handleDeleteElement}
+        ctx={evalContext}
+        cache={cache}
       />
     </div>
   );

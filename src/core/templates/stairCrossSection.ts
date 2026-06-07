@@ -60,6 +60,61 @@ export const stairCrossSectionTemplate: DesignDocument = {
     compoundWallH: 48,
     compoundSetback: 36
   },
+  configSchema: [
+    {
+      groupName: 'Floor Heights',
+      collapsed: false,
+      items: [
+        { type: 'number', key: 'mezzClear', name: 'Mezzanine Clear', unit: 'ft', min: 3, max: 18, step: 0.5 },
+        { type: 'number', key: 'gfClear', name: 'Ground Floor Clear', unit: 'ft', min: 3, max: 18, step: 0.5 },
+        { type: 'number', key: 'ffClear', name: 'First Floor Clear', unit: 'ft', min: 3, max: 18, step: 0.5 },
+        { type: 'number', key: 'slabThick', name: 'Slab Thickness', unit: 'in', min: 3, max: 24, step: 1 }
+      ]
+    },
+    {
+      groupName: 'Ground Floor Layout',
+      collapsed: false,
+      items: [
+        { type: 'slider', key: 'gfFrontEdgeToMainDoorWall', name: 'Distance to Main Door', unit: 'ft', min: 8, max: 40, step: 0.5 },
+        { type: 'number', key: 'landingDepth', name: 'Landing Depth', unit: 'in', min: 12, max: 60, step: 1 },
+        { type: 'slider', key: 'gfFrontEdgeToBathroomWall', name: 'Distance to Bathroom Wall', unit: 'ft', min: 10, max: 50, step: 0.1 },
+        { type: 'slider', key: 'gfBathroomW', name: 'GF Bathroom Width', unit: 'ft', min: 2, max: 200, step: 0.5 }
+      ]
+    },
+    {
+      groupName: 'First Floor Layout',
+      collapsed: true,
+      items: [
+        { type: 'number', key: 'ffLandingSize', name: 'FF Landing Size', unit: 'in', min: 30, max: 120, step: 1 },
+        { type: 'number', key: 'bedroomW', name: 'Bedroom Width', unit: 'in', min: 60, max: 300, step: 1 },
+        { type: 'number', key: 'bathroomW', name: 'Bathroom Width', unit: 'in', min: 30, max: 200, step: 1 }
+      ]
+    },
+    {
+      groupName: 'Mezzanine Walls',
+      collapsed: true,
+      items: [
+        { type: 'number', key: 'mezzBalconyWallOffset', name: 'Balcony Wall Offset', unit: 'in', min: 0, max: 120, step: 1 },
+        { type: 'number', key: 'mezzFloorWallOffset', name: 'Floor Wall Offset', unit: 'ft', min: 1, max: 200, step: 0.5 }
+      ]
+    },
+    {
+      groupName: 'Stairs Configuration',
+      collapsed: false,
+      items: [
+        { type: 'stair-pair', flight: 1, name: 'GF Stairs (Flt 1)' },
+        { type: 'stair-pair', flight: 2, name: 'Mezz Stairs (Flt 2)' }
+      ]
+    },
+    {
+      groupName: 'Vehicle Envelope',
+      collapsed: true,
+      items: [
+        { type: 'car', carKey: 'car1', name: 'Parking Space 1' },
+        { type: 'car', carKey: 'car2', name: 'Parking Space 2' }
+      ]
+    }
+  ],
   view: {
     name: 'stair-crossection',
     viewOrigin: { x: 0, y: 0 },

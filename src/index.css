@@ -1,0 +1,554 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Professional CAD Charcoal Palette (Dark Defaults) */
+  --bg-primary: #0e0f11;     /* Canvas sheet area background */
+  --bg-secondary: #18191b;   /* Main sidebar/panel background chrome */
+  --bg-tertiary: #232528;    /* Cards, containers, inner forms */
+  --bg-accent: #2c2f33;      /* Inputs active, button backgrounds */
+
+  --text-primary: #e3e6eb;
+  --text-secondary: #9aa0a6;
+  --text-tertiary: #6e737a;
+
+  --color-brand: #0ea5e9;    /* Clean Steel Blue / CAD Cyan accent */
+  --color-brand-hover: #0284c7;
+  --color-brand-light: rgba(14, 165, 233, 0.15);
+
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-border: #2e3033;   /* Sharp CAD border separator */
+  --color-grid: rgba(255, 255, 255, 0.04);
+  --color-grid-major: rgba(255, 255, 255, 0.08);
+  --color-grid-minor: rgba(255, 255, 255, 0.02);
+
+  --color-hatch-wall: rgba(255, 255, 255, 0.15);
+  --color-hatch-slab: rgba(255, 255, 255, 0.1);
+  --cad-stroke: #8a909a;
+  --tread-fill: #22252a;
+  --json-text: #a9b1d6;
+
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  --border-radius-sm: 1px;
+  --border-radius-md: 2px;
+  --border-radius-lg: 2px;
+}
+
+:root.light-theme {
+  /* Blueprint/Engineering Light Palette */
+  --bg-primary: #f8fafc;     /* Light grid/blueprint background */
+  --bg-secondary: #ffffff;   /* Pure white panels */
+  --bg-tertiary: #f1f5f9;    /* Light gray cards/controls */
+  --bg-accent: #e2e8f0;      /* Hover states / button accents */
+
+  --text-primary: #0f172a;   /* Slate 900 text */
+  --text-secondary: #475569; /* Slate 600 text */
+  --text-tertiary: #64748b;  /* Slate 500 text */
+
+  --color-brand: #0284c7;    /* Slate Blue brand accent */
+  --color-brand-hover: #0369a1;
+  --color-brand-light: rgba(2, 132, 199, 0.1);
+
+  --color-border: #cbd5e1;   /* Clean gray borders */
+  --color-grid: rgba(15, 23, 42, 0.05); /* Soft dark grid dots */
+  --color-grid-major: rgba(15, 23, 42, 0.08);
+  --color-grid-minor: rgba(15, 23, 42, 0.02);
+
+  --color-hatch-wall: rgba(15, 23, 42, 0.12);
+  --color-hatch-slab: rgba(15, 23, 42, 0.08);
+  --cad-stroke: #475569;
+  --tread-fill: #334155;
+  --json-text: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* App Layout Grid */
+.app-container {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  height: 100vh;
+  width: 100vw;
+  background-color: var(--bg-primary);
+}
+
+@media (max-width: 1024px) {
+  .app-container {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 400px;
+  }
+}
+
+/* Drawing Canvas Container */
+.canvas-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-primary);
+  border-right: 1px solid var(--color-border);
+  height: 100%;
+  overflow: hidden;
+}
+
+.canvas-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.canvas-title h1 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.canvas-title p {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background-color: var(--bg-accent);
+  border-color: var(--text-tertiary);
+}
+
+.btn-primary {
+  background-color: var(--color-brand);
+  border-color: var(--color-brand);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-brand-hover);
+  border-color: var(--color-brand-hover);
+}
+
+.btn-icon {
+  padding: 6px;
+}
+
+/* SVG Workspace Canvas */
+.svg-viewport {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+  background-image: 
+    radial-gradient(var(--color-grid) 1px, transparent 0),
+    radial-gradient(var(--color-grid) 1px, transparent 0);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+
+.svg-viewport:active {
+  cursor: grabbing;
+}
+
+.canvas-controls {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  display: flex;
+  gap: 6px;
+  background-color: rgba(18, 19, 26, 0.85);
+  backdrop-filter: blur(8px);
+  padding: 6px;
+  border-radius: var(--border-radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Sidebar Wrapper */
+.sidebar-container {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-secondary);
+  height: 100%;
+  overflow: hidden;
+}
+
+.tabs-header {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--bg-secondary);
+  padding: 0 8px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 14px 8px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.tab-btn.active {
+  color: var(--color-brand);
+  border-bottom-color: var(--color-brand);
+}
+
+.tab-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+/* Forms & Sidebar Inputs */
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  margin-bottom: 16px;
+  margin-top: 10px;
+}
+
+
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.control-card {
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  padding: 10px 12px;
+}
+
+.input-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.input-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.input-row {
+  display: grid;
+  grid-template-columns: 1fr 60px;
+  gap: 12px;
+  align-items: center;
+}
+
+.input-text, .input-select {
+  width: 100%;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--color-border);
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  border-radius: var(--border-radius-md);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.input-text:focus, .input-select:focus {
+  border-color: var(--color-brand);
+}
+
+.slider-input {
+  flex: 1;
+  height: 6px;
+  -webkit-appearance: none;
+  background: var(--bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 0px;
+  outline: none;
+}
+
+.slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 16px;
+  border-radius: 0px;
+  background: var(--color-brand);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.slider-input::-webkit-slider-thumb:hover {
+  background: var(--color-brand-hover);
+}
+
+/* Inspector Empty State */
+.inspector-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+  color: var(--text-tertiary);
+  padding: 40px;
+  gap: 16px;
+}
+
+.inspector-empty svg {
+  stroke: var(--text-tertiary);
+  opacity: 0.5;
+}
+
+/* DSL JSON Editor Panel */
+.editor-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 12px;
+}
+
+.json-textarea {
+  flex: 1;
+  width: 100%;
+  height: 400px;
+  background-color: var(--bg-primary);
+  color: var(--json-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  tab-size: 2;
+}
+
+.json-textarea:focus {
+  border-color: var(--color-brand);
+}
+
+.validation-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: var(--border-radius-md);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.validation-bar.valid {
+  background-color: rgba(16, 185, 129, 0.1);
+  color: var(--color-success);
+}
+
+.validation-bar.invalid {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--color-error);
+}
+
+/* Drawing snappings & alignments visual elements */
+.snap-marker {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-dasharray: 4, 4;
+  stroke-width: 1.5;
+}
+
+.snap-label {
+  fill: var(--color-warning);
+  font-size: 10px;
+  font-weight: 500;
+  font-family: var(--font-mono);
+}
+
+/* Selection Ring */
+.selected-outline {
+  stroke: var(--color-brand);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4, 4;
+}
+
+/* CAD Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--bg-accent);
+  border: 1px solid var(--color-border);
+  border-radius: 0px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+}
+
+/* CAD Corner Grip Handles */
+.cad-grip {
+  fill: var(--bg-primary);
+  stroke: var(--color-brand);
+  stroke-width: 1.5px;
+}
+
+/* HUD telemetry styling */
+.hud-status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--bg-secondary);
+  border-top: 1px solid var(--color-border);
+  padding: 6px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  height: 30px;
+  box-sizing: border-box;
+}
+.hud-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Floating CAD Tool Palette Overlay */
+.tool-palette {
+  position: absolute;
+  top: 70px;
+  left: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--color-border);
+  padding: 6px;
+  border-radius: var(--border-radius-lg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  z-index: 10;
+}
+
+.tool-palette-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--border-radius-md);
+  border: 1px solid transparent;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tool-palette-btn:hover {
+  background-color: var(--bg-accent);
+  color: var(--text-primary);
+}
+
+.tool-palette-btn.active {
+  background-color: var(--color-brand-light);
+  color: var(--color-brand);
+  border: 1px solid var(--color-brand);
+}
+
+/* Autocomplete Input dropdown overlay */
+.autocomplete-container {
+  position: relative;
+  width: 100%;
+}
+
+.autocomplete-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  max-height: 160px;
+  overflow-y: auto;
+  margin: 4px 0 0 0;
+  padding: 4px 0;
+  list-style: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.autocomplete-item {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.selected {
+  background-color: var(--color-brand);
+  color: #ffffff;
+}
+
+

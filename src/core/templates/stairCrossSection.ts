@@ -117,7 +117,12 @@ export const stairCrossSectionTemplate: DesignDocument = {
   ],
   view: {
     name: 'stair-crossection',
-    viewOrigin: { x: 0, y: 0 },
+    maxBounds: {
+      minX: -120, // -20 ft (ample margin to pan to the left of the compound wall)
+      maxX: 720, // +90 ft (ample margin for plot widths up to 60 ft + setbacks)
+      minY: -180, // -15 ft (below ground level / plinth)
+      maxY: 540   // +45 ft (above first/second floor)
+    },
     derived: [
       ['plinthH', { mul: [{ fixed: 'plinth' }, 12] }],
       ['mezzClearIn', { mul: [{ config: 'mezzClear' }, 12] }],
@@ -127,11 +132,15 @@ export const stairCrossSectionTemplate: DesignDocument = {
       ['mezzToFFIn', { sub: ['ffTop', 'mezzTop'] }],
       ['negPlinthH', { neg: 'plinthH' }],
 
-      ['compoundWallFrontX', { sub: [{ sub: [{ neg: { fixed: 'extWallThick' } }, { mul: [{ config: 'gfFrontEdgeToMainDoorWall' }, 12] }] }, { fixed: 'intWallThick' }] }],
-      ['compoundWallBackX', { add: ['compoundWallFrontX', { sub: [{ mul: [{ fixed: 'plotWidth' }, 12] }, { fixed: 'intWallThick' }] }] }],
+      ['compoundWallFrontX', 0],
+      ['compoundWallBackX', { sub: [{ mul: [{ fixed: 'plotWidth' }, 12] }, { fixed: 'intWallThick' }] }],
       ['outerBackWallX', { sub: [{ sub: [{ add: ['compoundWallBackX', { fixed: 'intWallThick' }] }, { fixed: 'compoundSetback' }] }, { fixed: 'extWallThick' }] }],
 
-      ['entryEndX', { neg: { fixed: 'extWallThick' } }],
+      ['buildingFrontX', { add: [{ fixed: 'intWallThick' }, { mul: [{ config: 'gfFrontEdgeToMainDoorWall' }, 12] }] }],
+      ['buildingInnerFrontX', { add: ['buildingFrontX', { fixed: 'extWallThick' }] }],
+      ['stair1X', { add: ['buildingInnerFrontX', { config: 'stair1XOffset' }] }],
+
+      ['entryEndX', 'buildingFrontX'],
       ['entryStartX', { sub: ['entryEndX', { add: [{ config: 'landingDepth' }, { mul: [{ sub: [{ fixed: 'entrySteps' }, 1] }, { fixed: 'entryStepTread' }] }] }] }],
 
       ['steps1', { max: [1, { round: { div: ['mezzTop', { config: 'stair1TargetRiser' }] } }] }],
@@ -147,9 +156,9 @@ export const stairCrossSectionTemplate: DesignDocument = {
       ['car2X', { add: ['compoundWallFrontX', 'car2PositionFromWall'] }],
 
       ['_xEdge', { add: ['stair2StartX', 'L2'] }],
-      ['_stair1EndX', { add: [{ config: 'stair1XOffset' }, 'L1'] }],
-      ['_inRange', { if: [{ sub: ['_stair1EndX', '_xEdge'] }, { if: [{ sub: ['_xEdge', { config: 'stair1XOffset' }] }, 1, 0] }, 0] }],
-      ['_noseSteps', { ceil: { div: [{ sub: ['_xEdge', { config: 'stair1XOffset' }] }, { config: 'stair1TargetTread' }] } }],
+      ['_stair1EndX', { add: ['stair1X', 'L1'] }],
+      ['_inRange', { if: [{ sub: ['_stair1EndX', '_xEdge'] }, { if: [{ sub: ['_xEdge', 'stair1X'] }, 1, 0] }, 0] }],
+      ['_noseSteps', { ceil: { div: [{ sub: ['_xEdge', 'stair1X'] }, { config: 'stair1TargetTread' }] } }],
       ['_headroomY1Approx', { if: ['_inRange', { sub: [{ mul: ['_noseSteps', 'actualRiser1'] }, { fixed: 'stairSubstrateThick' }] }, 0] }],
       ['headroomY2Derived', { if: ['_inRange', { sub: ['ffTop', { config: 'slabThick' }] }, 0] }],
       ['headroom', { sub: ['headroomY2Derived', '_headroomY1Approx'] }],
@@ -213,7 +222,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
       {
         type: 'StairFlightToLeft',
         id: 'stair-flight-1',
-        xLeft: { config: 'stair1XOffset' },
+        xLeft: 'stair1X',
         startY: 0,
         totalHeight: 'mezzTop',
         targetRiser: { config: 'stair1TargetRiser' },
@@ -338,7 +347,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
       {
         type: 'Wall',
         id: 'main-door-wall',
-        xLeft: { neg: { fixed: 'extWallThick' } },
+        xLeft: 'buildingFrontX',
         yBottom: 0,
         yTop: 'mezzClearIn'
       },
@@ -422,7 +431,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
       {
         type: 'Label',
         id: 'label-stair-1-steps',
-        x: { mul: ['L1', 0.5] },
+        x: { add: ['stair1X', { mul: ['L1', 0.5] }] },
         y: { add: [{ mul: ['mezzTop', 0.5] }, 12] },
         text: { parts: [{ dec: ['steps1', 0] }, ' steps @ ', { dec: ['actualRiser1', 1] }, '″'] },
         anchor: 'middle',
@@ -431,7 +440,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
       {
         type: 'Label',
         id: 'label-stair-2-steps',
-        x: { mul: ['L2', 0.5] },
+        x: { add: ['stair2StartX', { mul: ['L2', 0.5] }] },
         y: { add: [{ add: ['mezzTop', { mul: ['mezzToFFIn', 0.5] }] }, 12] },
         text: { parts: [{ dec: ['steps2', 0] }, ' steps @ ', { dec: ['actualRiser2', 1] }, '″'] },
         anchor: 'middle',
@@ -440,7 +449,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
       {
         type: 'Label',
         id: 'label-mezz-floor',
-        x: -180,
+        x: { sub: ['buildingInnerFrontX', 180] },
         y: { add: ['mezzTop', 15] },
         text: 'MEZZANINE FLOOR'
       },
@@ -490,7 +499,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
       {
         type: 'DimensionLine',
         id: 'dim-entry-height',
-        x: { sub: [{ neg: { fixed: 'extWallThick' } }, 12] },
+        x: { sub: ['buildingFrontX', 12] },
         yBottom: 0,
         yTop: 'mezzClearIn',
         label: { prefix: 'Entry ht: ' },
@@ -509,7 +518,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
       {
         type: 'DimensionLine',
         id: 'dim-mezz-to-ff',
-        x: { sub: [{ neg: { fixed: 'extWallThick' } }, 12] },
+        x: { sub: ['buildingFrontX', 12] },
         yBottom: 'mezzTop',
         yTop: 'ffTop',
         label: { prefix: 'Mezz→FF: ' },
@@ -565,7 +574,7 @@ export const stairCrossSectionTemplate: DesignDocument = {
         id: 'dim-flight1-run',
         axis: 'h',
         y: -6,
-        xLeft: { config: 'stair1XOffset' },
+        xLeft: 'stair1X',
         xRight: { rightEdge: 'stair-flight-1' },
         label: { prefix: 'Flt1: ' }
       },

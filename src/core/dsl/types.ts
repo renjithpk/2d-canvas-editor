@@ -156,7 +156,12 @@ export interface View {
   name: string;
   derived?: readonly [string, Expr][];
   elements: LayoutElement[];
-  viewOrigin?: { x: number; y: number };
+  maxBounds?: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  };
 }
 
 export type Config = Record<string, any>;

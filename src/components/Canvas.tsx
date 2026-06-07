@@ -68,7 +68,50 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
   const [activeTool, setActiveTool] = useState<'pan' | 'wall' | 'slab' | 'stair' | 'car' | 'measure'>('pan');
   const [drawStart, setDrawStart] = useState<{ x: number; y: number } | null>(null);
   const [drawCurrent, setDrawCurrent] = useState<{ x: number; y: number } | null>(null);
-  const [measurements, setMeasurements] = useState<{ x1: number; y1: number; x2: number; y2: number }[]>([]);
+  const [measurements, setMeasurements] = useState<{ x1: number; y1: number; x2: number; y2: number }[]>([]);  const clampZoom = (nextZoom: number) => {
+    let minZ = 0.2;
+    if (design.view.maxBounds) {
+      const { minX, maxX, minY, maxY } = design.view.maxBounds;
+      const boundsW = Math.max(1, maxX - minX);
+      const boundsH = Math.max(1, maxY - minY);
+      const viewportW = Math.max(1, dimensions.width - RULER_WIDTH);
+      const viewportH = Math.max(1, dimensions.height - RULER_HEIGHT);
+
+      const minZoomX = viewportW / boundsW;
+      const minZoomY = viewportH / boundsH;
+      
+      minZ = Math.max(0.2, Math.min(minZoomX, minZoomY));
+    }
+    return Math.max(minZ, Math.min(8, nextZoom));
+  };
+
+  const clampPan = (nextPan: { x: number; y: number }, currentZoom: number) => {
+    if (!design.view.maxBounds) return nextPan;
+
+    const { minX, maxX, minY, maxY } = design.view.maxBounds;
+
+    const minPanX = dimensions.width - maxX * currentZoom;
+    const maxPanX = RULER_WIDTH - minX * currentZoom;
+    const minPanY = dimensions.height + minY * currentZoom;
+    const maxPanY = RULER_HEIGHT + maxY * currentZoom;
+
+    let x = nextPan.x;
+    let y = nextPan.y;
+
+    if (minPanX > maxPanX) {
+      x = (minPanX + maxPanX) / 2;
+    } else {
+      x = Math.max(minPanX, Math.min(maxPanX, x));
+    }
+
+    if (minPanY > maxPanY) {
+      y = (minPanY + maxPanY) / 2;
+    } else {
+      y = Math.max(minPanY, Math.min(maxPanY, y));
+    }
+
+    return { x, y };
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -118,25 +161,38 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
   // Auto-center canvas to fit design bounding box
   const fitToView = () => {
     const nextZoom = 1.8;
-    setZoom(nextZoom);
+    const clampedZoom = clampZoom(nextZoom);
     const rect = svgRef.current?.getBoundingClientRect();
     const width = rect?.width || dimensions.width;
     const height = rect?.height || dimensions.height;
     const centerX = RULER_WIDTH + (width - RULER_WIDTH) / 2;
     const centerY = RULER_HEIGHT + (height - RULER_HEIGHT) / 2;
-    if (design.view.viewOrigin) {
-      const originX = design.view.viewOrigin.x;
-      const originY = design.view.viewOrigin.y;
-      setPan({
-        x: centerX - originX * nextZoom,
-        y: centerY + originY * nextZoom
-      });
+    
+    let originX = 0;
+    let originY = 0;
+
+    if (design.view.maxBounds) {
+      const { minX, maxX, minY, maxY } = design.view.maxBounds;
+      originX = (minX + maxX) / 2;
+      originY = (minY + maxY) / 2;
     } else {
-      setPan({
+      // Fallback if maxBounds is not defined
+      const targetPan = {
         x: RULER_WIDTH + (width - RULER_WIDTH) * 0.35,
         y: RULER_HEIGHT + (height - RULER_HEIGHT) * 0.75
-      });
+      };
+      setZoom(clampedZoom);
+      setPan(clampPan(targetPan, clampedZoom));
+      return;
     }
+
+    const targetPan = {
+      x: centerX - originX * clampedZoom,
+      y: centerY + originY * clampedZoom
+    };
+
+    setZoom(clampedZoom);
+    setPan(clampPan(targetPan, clampedZoom));
   };
 
   useEffect(() => {
@@ -145,6 +201,18 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
     }, 50);
     return () => clearTimeout(timer);
   }, [design.id, design.view.name]);
+
+  useEffect(() => {
+    if (!design.view.maxBounds) return;
+    const clampedZoom = clampZoom(zoom);
+    const clampedPan = clampPan(pan, clampedZoom);
+    if (clampedZoom !== zoom) {
+      setZoom(clampedZoom);
+    }
+    if (clampedPan.x !== pan.x || clampedPan.y !== pan.y) {
+      setPan(clampedPan);
+    }
+  }, [dimensions, design.view.maxBounds, zoom, pan]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     const rect = svgRef.current?.getBoundingClientRect();
@@ -202,10 +270,10 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
 
       if (activeTool === 'pan') {
         if (isDragging) {
-          setPan({
+          setPan(clampPan({
             x: e.clientX - dragStart.x,
             y: e.clientY - dragStart.y
-          });
+          }, zoom));
         }
       } else {
         // Dragging preview update
@@ -373,7 +441,7 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
       // Zoom centered under cursor
       const zoomFactor = Math.max(0.85, Math.min(1.15, Math.exp(-e.deltaY * 0.01)));
       const nextZoom = zoom * zoomFactor;
-      const clampedZoom = Math.max(0.2, Math.min(8, nextZoom));
+      const clampedZoom = clampZoom(nextZoom);
       
       const rect = svgRef.current?.getBoundingClientRect();
       if (rect) {
@@ -381,19 +449,40 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
         const mouseY = e.clientY - rect.top;
         const dX = mouseX - pan.x;
         const dY = mouseY - pan.y;
-        setPan({
+        
+        const targetPan = {
           x: mouseX - dX * (clampedZoom / zoom),
           y: mouseY - dY * (clampedZoom / zoom)
-        });
+        };
+        
         setZoom(clampedZoom);
+        setPan(clampPan(targetPan, clampedZoom));
       }
     } else {
       // Pan/scroll based on two-finger drag or mouse wheel scroll
-      setPan(prev => ({
+      setPan(prev => clampPan({
         x: prev.x - e.deltaX,
         y: prev.y - e.deltaY
-      }));
+      }, zoom));
     }
+  };
+
+  const handleZoomIn = () => {
+    setZoom(z => {
+      const nextZoom = Math.min(8, z * 1.2);
+      const clamped = clampZoom(nextZoom);
+      setPan(prev => clampPan(prev, clamped));
+      return clamped;
+    });
+  };
+
+  const handleZoomOut = () => {
+    setZoom(z => {
+      const nextZoom = Math.max(0.2, z / 1.2);
+      const clamped = clampZoom(nextZoom);
+      setPan(prev => clampPan(prev, clamped));
+      return clamped;
+    });
   };
 
   const handleWheelRef = useRef(handleWheel);
@@ -1155,10 +1244,10 @@ export function Canvas({ design, config, fixed, ctx, cache, selectedId, setSelec
           </button>
         </div>
         <div className="toolbar">
-          <button className="btn btn-icon" onClick={() => setZoom(z => Math.min(8, z * 1.2))} title="Zoom In">
+          <button className="btn btn-icon" onClick={handleZoomIn} title="Zoom In">
             <ZoomIn size={16} />
           </button>
-          <button className="btn btn-icon" onClick={() => setZoom(z => Math.max(0.2, z / 1.2))} title="Zoom Out">
+          <button className="btn btn-icon" onClick={handleZoomOut} title="Zoom Out">
             <ZoomOut size={16} />
           </button>
           <button className="btn btn-icon" onClick={fitToView} title="Reset View">

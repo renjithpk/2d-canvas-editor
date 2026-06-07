@@ -75,10 +75,10 @@ export const stairCrossSectionTemplate: DesignDocument = {
       groupName: 'Ground Floor Layout',
       collapsed: false,
       items: [
-        { type: 'slider', key: 'gfFrontEdgeToMainDoorWall', name: 'Distance to Main Door', unit: 'ft', min: 8, max: 40, step: 0.5 },
+        { type: 'number', key: 'gfFrontEdgeToMainDoorWall', name: 'Distance to Main Door', unit: 'ft', min: 8, max: 40, step: 0.5 },
         { type: 'number', key: 'landingDepth', name: 'Landing Depth', unit: 'in', min: 12, max: 60, step: 1 },
-        { type: 'slider', key: 'gfFrontEdgeToBathroomWall', name: 'Distance to Bathroom Wall', unit: 'ft', min: 10, max: 50, step: 0.1 },
-        { type: 'slider', key: 'gfBathroomW', name: 'GF Bathroom Width', unit: 'ft', min: 2, max: 200, step: 0.5 }
+        { type: 'number', key: 'gfFrontEdgeToBathroomWall', name: 'Distance to Bathroom Wall', unit: 'ft', min: 10, max: 50, step: 0.1 },
+        { type: 'number', key: 'gfBathroomW', name: 'GF Bathroom Width', unit: 'ft', min: 2, max: 200, step: 0.5 }
       ]
     },
     {
@@ -119,43 +119,43 @@ export const stairCrossSectionTemplate: DesignDocument = {
     name: 'stair-crossection',
     viewOrigin: { x: 0, y: 0 },
     derived: [
-      ['plinthH',            { mul: [{ fixed: 'plinth' }, 12] }],
-      ['mezzClearIn',        { mul: [{ config: 'mezzClear' }, 12] }],
-      ['mezzTop',            { add: ['mezzClearIn', { config: 'slabThick' }] }],
-      ['ffTop',              { add: [{ mul: [{ config: 'gfClear' }, 12] }, { config: 'slabThick' }] }],
-      ['ffWallTop',          { add: ['ffTop', { mul: [{ config: 'ffClear' }, 12] }] }],
-      ['mezzToFFIn',         { sub: ['ffTop', 'mezzTop'] }],
-      ['negPlinthH',         { neg: 'plinthH' }],
+      ['plinthH', { mul: [{ fixed: 'plinth' }, 12] }],
+      ['mezzClearIn', { mul: [{ config: 'mezzClear' }, 12] }],
+      ['mezzTop', { add: ['mezzClearIn', { config: 'slabThick' }] }],
+      ['ffTop', { add: [{ mul: [{ config: 'gfClear' }, 12] }, { config: 'slabThick' }] }],
+      ['ffWallTop', { add: ['ffTop', { mul: [{ config: 'ffClear' }, 12] }] }],
+      ['mezzToFFIn', { sub: ['ffTop', 'mezzTop'] }],
+      ['negPlinthH', { neg: 'plinthH' }],
 
       ['compoundWallFrontX', { sub: [{ sub: [{ neg: { fixed: 'extWallThick' } }, { mul: [{ config: 'gfFrontEdgeToMainDoorWall' }, 12] }] }, { fixed: 'intWallThick' }] }],
-      ['compoundWallBackX',  { add: ['compoundWallFrontX', { sub: [{ mul: [{ fixed: 'plotWidth' }, 12] }, { fixed: 'intWallThick' }] }] }],
-      ['outerBackWallX',     { sub: [{ sub: [{ add: ['compoundWallBackX', { fixed: 'intWallThick' }] }, { fixed: 'compoundSetback' }] }, { fixed: 'extWallThick' }] }],
+      ['compoundWallBackX', { add: ['compoundWallFrontX', { sub: [{ mul: [{ fixed: 'plotWidth' }, 12] }, { fixed: 'intWallThick' }] }] }],
+      ['outerBackWallX', { sub: [{ sub: [{ add: ['compoundWallBackX', { fixed: 'intWallThick' }] }, { fixed: 'compoundSetback' }] }, { fixed: 'extWallThick' }] }],
 
-      ['entryEndX',          { neg: { fixed: 'extWallThick' } }],
-      ['entryStartX',        { sub: ['entryEndX', { add: [{ config: 'landingDepth' }, { mul: [{ sub: [{ fixed: 'entrySteps' }, 1] }, { fixed: 'entryStepTread' }] }] }] }],
+      ['entryEndX', { neg: { fixed: 'extWallThick' } }],
+      ['entryStartX', { sub: ['entryEndX', { add: [{ config: 'landingDepth' }, { mul: [{ sub: [{ fixed: 'entrySteps' }, 1] }, { fixed: 'entryStepTread' }] }] }] }],
 
-      ['steps1',             { max: [1, { round: { div: ['mezzTop', { config: 'stair1TargetRiser' }] } }] }],
-      ['actualRiser1',       { div: ['mezzTop', 'steps1'] }],
-      ['L1',                 { mul: [{ sub: ['steps1', 1] }, { config: 'stair1TargetTread' }] }],
+      ['steps1', { max: [1, { round: { div: ['mezzTop', { config: 'stair1TargetRiser' }] } }] }],
+      ['actualRiser1', { div: ['mezzTop', 'steps1'] }],
+      ['L1', { mul: [{ sub: ['steps1', 1] }, { config: 'stair1TargetTread' }] }],
 
-      ['steps2',             { max: [1, { round: { div: ['mezzToFFIn', { config: 'stair2TargetRiser' }] } }] }],
-      ['actualRiser2',       { div: ['mezzToFFIn', 'steps2'] }],
-      ['L2',                 { mul: [{ sub: ['steps2', 1] }, { config: 'stair2TargetTread' }] }],
-      ['stair2StartX',       { sub: [{ sub: ['outerBackWallX', { config: 'ffLandingSize' }] }, 'L2'] }],
+      ['steps2', { max: [1, { round: { div: ['mezzToFFIn', { config: 'stair2TargetRiser' }] } }] }],
+      ['actualRiser2', { div: ['mezzToFFIn', 'steps2'] }],
+      ['L2', { mul: [{ sub: ['steps2', 1] }, { config: 'stair2TargetTread' }] }],
+      ['stair2StartX', { sub: [{ sub: ['outerBackWallX', { config: 'ffLandingSize' }] }, 'L2'] }],
 
-      ['car1X',              { add: ['compoundWallFrontX', 'car1PositionFromWall'] }],
-      ['car2X',              { add: ['compoundWallFrontX', 'car2PositionFromWall'] }],
+      ['car1X', { add: ['compoundWallFrontX', 'car1PositionFromWall'] }],
+      ['car2X', { add: ['compoundWallFrontX', 'car2PositionFromWall'] }],
 
-      ['_xEdge',             { add: ['stair2StartX', 'L2'] }],
-      ['_stair1EndX',        { add: [{ config: 'stair1XOffset' }, 'L1'] }],
-      ['_inRange',           { if: [{ sub: ['_stair1EndX', '_xEdge'] }, { if: [{ sub: ['_xEdge', { config: 'stair1XOffset' }] }, 1, 0] }, 0] }],
-      ['_noseSteps',         { ceil: { div: [{ sub: ['_xEdge', { config: 'stair1XOffset' }] }, { config: 'stair1TargetTread' }] } }],
-      ['_headroomY1Approx',  { if: ['_inRange', { sub: [{ mul: ['_noseSteps', 'actualRiser1'] }, { fixed: 'stairSubstrateThick' }] }, 0] }],
-      ['headroomY2Derived',  { if: ['_inRange', { sub: ['ffTop', { config: 'slabThick' }] }, 0] }],
-      ['headroom',           { sub: ['headroomY2Derived', '_headroomY1Approx'] }],
+      ['_xEdge', { add: ['stair2StartX', 'L2'] }],
+      ['_stair1EndX', { add: [{ config: 'stair1XOffset' }, 'L1'] }],
+      ['_inRange', { if: [{ sub: ['_stair1EndX', '_xEdge'] }, { if: [{ sub: ['_xEdge', { config: 'stair1XOffset' }] }, 1, 0] }, 0] }],
+      ['_noseSteps', { ceil: { div: [{ sub: ['_xEdge', { config: 'stair1XOffset' }] }, { config: 'stair1TargetTread' }] } }],
+      ['_headroomY1Approx', { if: ['_inRange', { sub: [{ mul: ['_noseSteps', 'actualRiser1'] }, { fixed: 'stairSubstrateThick' }] }, 0] }],
+      ['headroomY2Derived', { if: ['_inRange', { sub: ['ffTop', { config: 'slabThick' }] }, 0] }],
+      ['headroom', { sub: ['headroomY2Derived', '_headroomY1Approx'] }],
 
-      ['soilBottom',         { sub: ['negPlinthH', 24] }],
-      ['soilRight',          { add: ['compoundWallFrontX', 600] }]
+      ['soilBottom', { sub: ['negPlinthH', 24] }],
+      ['soilRight', { add: ['compoundWallFrontX', 600] }]
     ],
     elements: [
       {
